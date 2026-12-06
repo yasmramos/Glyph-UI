@@ -182,11 +182,18 @@ public class App {
     // Title-bar menus
     // ------------------------------------------------------------------
 
-    /** File actions: rows with icons, shortcuts and a trailing separator. */
+    /** File actions: rows with icons, shortcuts, a submenu and a separator. */
     private static void fillArchivo(Menu menu) {
         addItem(menu, "Nuevo", "Ctrl+N", icon("new"));
         addItem(menu, "Abrir…", "Ctrl+O", icon("open"));
         addItem(menu, "Guardar", "Ctrl+S", icon("save"));
+        menu.addSeparator();
+        // A row with a submenu is a group heading: hovering or clicking it
+        // opens the fly-out, and Right/Left walk into and out of it.
+        MenuItem export = menu.addItem("Exportar");
+        Menu exportFormats = export.addSubmenu();
+        addItem(exportFormats, "PDF", null, null);
+        addItem(exportFormats, "PNG", null, null);
         menu.addSeparator();
         addItem(menu, "Salir", "Alt+F4", null);
     }

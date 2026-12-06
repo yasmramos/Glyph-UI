@@ -5,6 +5,8 @@ import io.github.yasmramos.glyphui.ui.Component;
 import io.github.yasmramos.glyphui.ui.ContextMenu;
 import io.github.yasmramos.glyphui.ui.Menu;
 import io.github.yasmramos.glyphui.ui.MenuBar;
+import io.github.yasmramos.glyphui.ui.MenuItem;
+import io.github.yasmramos.glyphui.ui.MenuSeparator;
 import io.github.yasmramos.glyphui.ui.ProgressRing;
 import io.github.yasmramos.glyphui.ui.RangeSlider;
 import io.github.yasmramos.glyphui.ui.SegmentedControl;
@@ -55,6 +57,92 @@ class NewWidgetsMarkupTest {
         Menu file = bar.getMenus().get(0);
         assertEquals(4, file.getChildren().size(), "two items, a separator and a third item");
         assertEquals(1, bar.getMenus().get(1).getChildren().size());
+    }
+
+    @Test
+    void menubarTagBuildsNestedSubmenus() {
+        UiLoader loader = new UiLoader();
+        Component root = loader.loadFromString("""
+                <body>
+                  <menubar id="bar">
+                    <menu label="File">
+                      <item>New</item>
+                      <menu label="Export" disabled="true">
+                        <item>PDF</item>
+                        <item>PNG</item>
+                      </menu>
+                    </menu>
+                  </menubar>
+                </body>
+                """);
+
+        MenuBar bar = (MenuBar) UiLoader.findById(root, "bar");
+        Menu file = bar.getMenus().get(0);
+        assertEquals(2, file.getChildren().size());
+
+        MenuItem export = (MenuItem) file.getChildren().get(1);
+        assertTrue(export.hasSubmenu(), "a nested <menu> becomes a submenu row");
+        assertEquals("Export", export.getText());
+        assertFalse(export.isEnabled(), "a disabled submenu row stays disabled");
+        Menu submenu = export.getSubmenu();
+        assertEquals(2, submenu.getChildren().size());
+        assertEquals("PDF", ((MenuItem) submenu.getChildren().get(0)).getText());
+    }
+
+    @Test
+    void contextMenuTagBuildsRealRowsWithTheirAttributes() {
+        UiLoader loader = new UiLoader();
+        Component root = loader.loadFromString("""
+                <body>
+                  <contextmenu id="ctx">
+                    <item accelerator="Ctrl+X">Cut</item>
+                    <separator/>
+                    <item checked="true">Word wrap</item>
+                    <item disabled="true">Paste</item>
+                  </contextmenu>
+                </body>
+                """);
+
+        ContextMenu menu = (ContextMenu) UiLoader.findById(root, "ctx");
+        assertNotNull(menu);
+        assertEquals(4, menu.getChildren().size(),
+                "context menus must build MenuItems/MenuSeparators, not labels");
+
+        MenuItem cut = (MenuItem) menu.getChildren().get(0);
+        assertEquals("Cut", cut.getText());
+        assertEquals("Ctrl+X", cut.getAcceleratorText());
+        assertTrue(menu.getChildren().get(1) instanceof MenuSeparator);
+
+        MenuItem wrap = (MenuItem) menu.getChildren().get(2);
+        assertTrue(wrap.isCheckable());
+        assertTrue(wrap.isChecked());
+
+        MenuItem paste = (MenuItem) menu.getChildren().get(3);
+        assertFalse(paste.isEnabled());
+    }
+
+    @Test
+    void theDslBuildsSubmenusFromNestedCalls() {
+        UiLoader loader = new UiLoader();
+        Component root = loader.loadFromString("""
+                ContextMenu(id = "ctx") {
+                    Item("Cut", accelerator = "Ctrl+X")
+                    Menu("Export") {
+                        Item("PDF")
+                    }
+                }
+                """);
+
+        ContextMenu menu = (ContextMenu) UiLoader.findById(root, "ctx");
+        assertNotNull(menu);
+        assertEquals(2, menu.getChildren().size());
+        assertEquals("Ctrl+X",
+                ((MenuItem) menu.getChildren().get(0)).getAcceleratorText());
+
+        MenuItem export = (MenuItem) menu.getChildren().get(1);
+        assertEquals("Export", export.getText());
+        assertTrue(export.hasSubmenu());
+        assertEquals(1, export.getSubmenu().getChildren().size());
     }
 
     @Test
