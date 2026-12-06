@@ -7,6 +7,7 @@ import io.github.yasmramos.glyphui.graphics.Canvas;
 import io.github.yasmramos.glyphui.graphics.Dimension;
 import io.github.yasmramos.glyphui.graphics.Property;
 import io.github.yasmramos.glyphui.graphics.Theme;
+import io.github.yasmramos.glyphui.layout.AbsoluteLayout;
 import io.github.yasmramos.glyphui.style.StyleProperty;
 import io.github.humbleui.skija.Font;
 import io.github.humbleui.skija.FontMetrics;
@@ -387,6 +388,9 @@ public class Toast extends Panel implements PassiveOverlay, Animatable {
 
         ToastHost() {
             super(0, 0, 0, 0);
+            // relayoutStack() assigns every toast its bounds; a flow layout
+            // would stretch each toast to the host width.
+            setLayoutManager(new AbsoluteLayout());
             setFocusable(false);
             setVisible(true);
         }

@@ -47,4 +47,19 @@ public class PopupLayerLayoutTest extends TestBase {
         assertEquals(menu.getWidth() - 2.0f * Menu.PADDING, row.getWidth(), 0.5f,
                 "a row spans the menu's inner width, not the window's");
     }
+
+    @Test
+    public void aToastKeepsItsPreferredWidthInsideTheToastHost() {
+        Toast.ToastHost host = new Toast.ToastHost();
+        host.setWidth(800.0f);
+        host.setHeight(600.0f);
+
+        Toast toast = new Toast(Toast.Level.INFO, "Saved");
+        host.push(toast);
+
+        host.doLayout();
+
+        assertEquals(toast.getPreferredWidth(), toast.getWidth(), 0.5f,
+                "the toast host must not stretch a toast to the window width");
+    }
 }
