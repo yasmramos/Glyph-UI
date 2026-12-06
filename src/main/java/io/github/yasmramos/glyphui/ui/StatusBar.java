@@ -176,12 +176,12 @@ public class StatusBar extends Component {
 
     @Override
     public float getPreferredHeight() {
-        return sizeExplicitlySet ? height : DEFAULT_HEIGHT;
+        return isHeightExplicit() ? height : DEFAULT_HEIGHT;
     }
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         Font f = resolveFont(Theme.FontRole.BODY);

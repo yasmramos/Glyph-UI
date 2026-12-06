@@ -241,7 +241,7 @@ public class ToggleButton extends Component implements Textual {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         float caption = text.isEmpty() ? 0.0f : font().measureTextWidth(text);
@@ -250,7 +250,7 @@ public class ToggleButton extends Component implements Textual {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         FontMetrics metrics = font().getMetrics();

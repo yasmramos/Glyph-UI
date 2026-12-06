@@ -244,7 +244,7 @@ public class Pagination extends Component implements Animatable {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         buildSlots();
@@ -257,7 +257,7 @@ public class Pagination extends Component implements Animatable {
 
     @Override
     public float getPreferredHeight() {
-        return sizeExplicitlySet ? height : BUTTON_SIZE;
+        return isHeightExplicit() ? height : BUTTON_SIZE;
     }
 
     @Override

@@ -275,7 +275,7 @@ public class Rating extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return max * STAR_SIZE + (max - 1) * STAR_GAP;
@@ -283,7 +283,7 @@ public class Rating extends Component {
 
     @Override
     public float getPreferredHeight() {
-        return sizeExplicitlySet ? height : STAR_SIZE;
+        return isHeightExplicit() ? height : STAR_SIZE;
     }
 
     @Override

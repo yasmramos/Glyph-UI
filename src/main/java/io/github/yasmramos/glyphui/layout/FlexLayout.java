@@ -207,7 +207,9 @@ public class FlexLayout extends LayoutManager {
             }
             Style cs = c.getComputedStyle();
             float m = cs != null ? cs.getFloat(StyleProperty.MARGIN, 0) : 0f;
-            Dimension measured = c.measure(Math.max(0, availMain), Math.max(0, availCross));
+            Dimension measured = c.measure(
+                    Math.max(0, row ? availMain : availCross),
+                    Math.max(0, row ? availCross : availMain));
             float mainSize = row ? measured.width : measured.height;
             float crossSize = row ? measured.height : measured.width;
             totalMain += mainSize + 2 * m;
@@ -228,7 +230,11 @@ public class FlexLayout extends LayoutManager {
      * current size on that axis; always subtracts twice the padding.
      */
     private static float clampAvail(float max, float panelSize, float pad) {
-        float base = Float.isInfinite(max) ? panelSize : max;
+        // Intrinsic measurement passes infinity; a not-yet-sized panel (0)
+        // must stay unbounded rather than collapsing its content to padding.
+        float base = Float.isInfinite(max)
+                ? (panelSize > 0f ? panelSize : Float.MAX_VALUE)
+                : max;
         return Math.max(0f, base - 2 * pad);
     }
 

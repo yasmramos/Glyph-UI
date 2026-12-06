@@ -285,7 +285,7 @@ public class RangeSlider extends Component {
 
     @Override
     public float getPreferredHeight() {
-        return sizeExplicitlySet ? height : DEFAULT_SLIDER_HEIGHT;
+        return isHeightExplicit() ? height : DEFAULT_SLIDER_HEIGHT;
     }
 
     @Override

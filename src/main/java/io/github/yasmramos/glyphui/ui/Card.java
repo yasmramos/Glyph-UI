@@ -201,15 +201,25 @@ public class Card extends Panel {
     @Override
     public Dimension measure(float maxWidth, float maxHeight) {
         Style s = getComputedStyle();
-        boolean cssSize = s != null
-                && (s.has(StyleProperty.WIDTH) || s.has(StyleProperty.HEIGHT));
-        if (cssSize || isCtorSizeExplicit()) {
+        // setWidth() folds the current height into the inline style, so a
+        // width-only card carries height=0 until the content sizes it.
+        boolean explicitHeight = s != null && s.has(StyleProperty.HEIGHT)
+                && s.getFloat(StyleProperty.HEIGHT, 0.0f) > 0.0f;
+        if (explicitHeight || isCtorSizeExplicit()) {
             return super.measure(maxWidth, maxHeight);
         }
         // The layout already accounts for the content padding; the title strip
-        // is the only extra room the card reserves on top of it.
-        Dimension content = super.measure(maxWidth, maxHeight);
-        return new Dimension(content.getWidth(), content.getHeight() + headerHeight());
+        // is the only extra room the card reserves on top of it. A width-only
+        // pin must still measure the content: Component.measureBase would take
+        // the explicit width and report the unset height as zero.
+        float explicitWidth = s != null && s.has(StyleProperty.WIDTH)
+                ? s.getFloat(StyleProperty.WIDTH, maxWidth) : -1.0f;
+        Dimension content = explicitWidth >= 0.0f
+                ? getLayoutManager().measure(this, Math.min(explicitWidth, maxWidth), maxHeight)
+                : super.measure(maxWidth, maxHeight);
+        float width = explicitWidth >= 0.0f ? Math.min(explicitWidth, maxWidth)
+                : content.getWidth();
+        return new Dimension(width, content.getHeight() + headerHeight());
     }
 
     @Override

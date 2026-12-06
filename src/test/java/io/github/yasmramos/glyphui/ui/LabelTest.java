@@ -83,6 +83,18 @@ public class LabelTest extends TestBase {
     }
 
     @Test
+    public void widthOnlyPinKeepsMeasuredHeight() {
+        Label label = new Label("Some sample text");
+        float measuredHeight = label.getPreferredHeight();
+
+        label.setWidth(240.0f);
+
+        assertEquals(240.0f, label.getPreferredWidth(), 1e-3f);
+        assertEquals(measuredHeight, label.getPreferredHeight(), 1e-3f);
+        assertEquals(measuredHeight, label.measure(1000.0f, 1000.0f).getHeight(), 1e-3f);
+    }
+
+    @Test
     public void testExplicitSizeOverridesMeasurement() {
         Label measured = new Label("Wide text content here");
         float autoWidth = measured.getPreferredWidth();

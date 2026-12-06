@@ -296,7 +296,7 @@ public class Chip extends Component implements Textual {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return contentWidth() + 2.0f * PADDING_HORIZONTAL;
@@ -304,7 +304,7 @@ public class Chip extends Component implements Textual {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         FontMetrics metrics = font().getMetrics();
