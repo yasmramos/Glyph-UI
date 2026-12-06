@@ -81,7 +81,7 @@ public class Separator extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return orientation == Orientation.VERTICAL ? THICKNESS : super.getPreferredWidth();
@@ -89,7 +89,7 @@ public class Separator extends Component {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         return orientation == Orientation.HORIZONTAL ? THICKNESS : super.getPreferredHeight();

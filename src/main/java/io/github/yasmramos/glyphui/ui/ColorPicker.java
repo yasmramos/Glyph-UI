@@ -499,7 +499,7 @@ public class ColorPicker extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return 2.0f * PADDING + gridWidth();
@@ -507,7 +507,7 @@ public class ColorPicker extends Component {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         float h = 2.0f * PADDING + gridHeight();

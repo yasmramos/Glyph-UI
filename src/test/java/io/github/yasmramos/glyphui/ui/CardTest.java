@@ -40,6 +40,19 @@ class CardTest extends TestBase {
     }
 
     @Test
+    void widthOnlyPinStillMeasuresContentHeight() {
+        Card card = new Card("Details");
+        card.setWidth(240.0f);
+        card.add(new Label("body"));
+
+        var measured = card.measure(1000.0f, 1000.0f);
+
+        assertEquals(240.0f, measured.getWidth(), 1e-3f);
+        assertTrue(measured.getHeight() > Card.CONTENT_PADDING * 2.0f,
+                "a width-only card must keep its content height");
+    }
+
+    @Test
     void contentIsOffsetBelowTheTitleStrip() {
         Card card = new Card("Details");
         card.setWidth(200.0f);

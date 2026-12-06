@@ -258,7 +258,7 @@ public class Link extends Component implements Textual {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return font().measureTextWidth(text) + 2.0f * PADDING_HORIZONTAL;
@@ -266,7 +266,7 @@ public class Link extends Component implements Textual {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         FontMetrics metrics = font().getMetrics();

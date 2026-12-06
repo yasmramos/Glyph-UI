@@ -199,7 +199,7 @@ public class ProgressBar extends Component implements Animatable {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return DEFAULT_WIDTH;
@@ -207,7 +207,7 @@ public class ProgressBar extends Component implements Animatable {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         return DEFAULT_BAR_HEIGHT;
