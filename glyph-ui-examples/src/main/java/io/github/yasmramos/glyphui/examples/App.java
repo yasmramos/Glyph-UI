@@ -36,6 +36,15 @@ import io.github.yasmramos.glyphui.ui.TreeView;
  */
 public class App {
 
+    private static final int GRAPHITE_BACKGROUND = 0xFF2B3038;
+    private static final int GRAPHITE_SURFACE = 0xFF363D48;
+    private static final int GRAPHITE_HOVER = 0xFF414A59;
+    private static final int GRAPHITE_PRESSED = 0xFF4D5768;
+    private static final int GRAPHITE_INPUT = 0xFF313843;
+    private static final int GRAPHITE_BORDER = 0xFF4A5363;
+    private static final int GRAPHITE_TITLE_BAR = 0xFF24282F;
+    private static final int GRAPHITE_TEXT = 0xFFEAEDF2;
+
     private final Application app;
     private final Form form;
     private final StatusBar statusBar = new StatusBar();
@@ -46,6 +55,7 @@ public class App {
     private IssuesPanel issues;
 
     public static void main(String[] args) {
+        Theme.setCurrent(studioTheme());
         try (Application app = new Application()) {
             Form form = app.createForm("Glyph Studio — Apollo workspace", 1280, 820)
                     .decorated(false);
@@ -58,6 +68,24 @@ public class App {
     private App(Application app, Form form) {
         this.app = app;
         this.form = form;
+    }
+
+    private static Theme studioTheme() {
+        return Theme.builder(Theme.Mode.DARK)
+                .backgroundColor(GRAPHITE_BACKGROUND)
+                .foregroundColor(GRAPHITE_TEXT)
+                .accentColor(0xFF3B6FE0)
+                .controlNormalColor(GRAPHITE_SURFACE)
+                .controlHoverColor(GRAPHITE_HOVER)
+                .controlPressedColor(GRAPHITE_PRESSED)
+                .controlDisabledColor(GRAPHITE_SURFACE)
+                .controlTextColor(GRAPHITE_TEXT)
+                .controlTextDisabledColor(0xFF6F7787)
+                .borderColor(GRAPHITE_BORDER)
+                .inputBackgroundColor(GRAPHITE_INPUT)
+                .titleBarBackgroundColor(GRAPHITE_TITLE_BAR)
+                .shadowColor(0x66000000)
+                .build();
     }
 
     private void start() {
