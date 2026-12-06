@@ -3,6 +3,7 @@ package io.github.yasmramos.glyphui.ui;
 import io.github.yasmramos.glyphui.events.KeyEvent;
 import io.github.yasmramos.glyphui.events.MouseEvent;
 import io.github.yasmramos.glyphui.events.MouseEventType;
+import io.github.yasmramos.glyphui.layout.AbsoluteLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +55,10 @@ public class PopupLayer extends Panel {
      */
     public PopupLayer() {
         super(0, 0, 0, 0);
+        // Popups size and position themselves. Absolute layout keeps a menu
+        // at its measured width instead of letting Panel's default column
+        // flex stretch it to the window edge.
+        setLayoutManager(new AbsoluteLayout());
         // The layer is pure plumbing: it never takes focus and has no
         // chrome of its own.
         setFocusable(false);

@@ -107,6 +107,31 @@ Both directives work in the XML and DSL front-ends. The DSL also splits `{...}`
 inside string literals (`Text("Hi {name}")`) into `TextNode` + `BindingNode`
 children, matching the XML content behaviour.
 
+## Menus and submenus
+
+`MenuItem.setSubmenu(Menu)` links a row to a fly-out; the menu keeps the back
+link (`parentItem`) and `MenuBar` links adjacent top-level menus through the
+package-private `setSiblingMenus`, which drives Left/Right navigation. A
+submenu is hosted by the same `PopupLayer` as its parent (or by the parent's
+host in headless trees) and `Menu.positionAsSubmenu` flips it left or shifts
+it up at the edges. Hovering, clicking, Enter or Right opens a fly-out; Left,
+ESC, an outside press or closing the parent closes it. Picking an action
+closes the whole chain through `Menu.rootMenu().close()`.
+
+Rows own their submenu: `MenuItem.onDispose` detaches and disposes it, and
+`Menu.remove/clear` close an open submenu first. Preserve that ownership when
+adding another host for menus.
+
+`PopupLayer` installs an `AbsoluteLayout`: every popup assigns its own bounds
+(`Menu.prepareForShow`, `Tooltip.show`, `Dialog.show`, `ToastHost.relayoutStack`).
+Never give the layer a flow layout — its default column flex stretches each
+visible popup to the window width, which also stretches the menu rows.
+
+`UiLoader.buildMenuChildren` is shared by `<menubar>` and `<contextmenu>` (XML
+and DSL): `<menu>`/`Menu` nests a submenu, `<separator>`/`Separator` a divider,
+anything else a row. Row attributes: `accelerator`/`shortcut`,
+`checked`/`selected`, `disabled`, `onclick`.
+
 ## Subclassing the text inputs
 
 `PasswordField` and `TextArea` both extend `TextField`. `TextField` exposes one

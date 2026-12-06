@@ -18,6 +18,7 @@ import io.github.yasmramos.glyphui.ui.Dropdown;
 import io.github.yasmramos.glyphui.ui.ListBox;
 import io.github.yasmramos.glyphui.ui.Menu;
 import io.github.yasmramos.glyphui.ui.MenuBar;
+import io.github.yasmramos.glyphui.ui.MenuItem;
 import io.github.yasmramos.glyphui.ui.Panel;
 import io.github.yasmramos.glyphui.ui.RadioGroup;
 import io.github.yasmramos.glyphui.ui.StatusBar;
@@ -532,6 +533,8 @@ public final class UiLoader {
             buildTreeNodes(element, tree);
         } else if (component instanceof MenuBar menuBar) {
             buildMenuBarChildren(element, menuBar);
+        } else if (component instanceof Menu menu) {
+            buildMenuChildren(element, menu);
         } else if (component instanceof StatusBar statusBar) {
             buildStatusBarChildren(element, statusBar);
         } else if (component instanceof Panel panel) {
@@ -955,24 +958,98 @@ public final class UiLoader {
     private void buildMenuBarChildren(Element element, MenuBar menuBar) {
         for (Element child : widgetChildren(element)) {
             // A <menu> wraps its rows, so its text content is the rows
-            // concatenated; the caption must come from the label attribute.
+            // concatenated; the caption must come from the label attribute or
+            // the element's own direct text (the DSL positional caption).
             String title = attr(child, "label");
+            if (title.isEmpty()) {
+                title = directTextOf(child);
+            }
             if (title.isEmpty()) {
                 title = textOf(child);
             }
             Menu menu = menuBar.addMenu(title);
-            for (Element row : widgetChildren(child)) {
-                String label = textOf(row);
+            buildMenuChildren(child, menu);
+        }
+    }
+
+    /**
+     * Populates a menu from its child elements. A {@code separator}/{@code hr}
+     * adds a divider, a nested {@code menu}/{@code submenu} becomes a row with
+     * a fly-out submenu, and every other element becomes a row. Rows accept
+     * {@code accelerator}/{@code shortcut}, {@code checked}/{@code selected},
+     * {@code disabled} and {@code onclick}.
+     *
+     * @param element the element whose children describe the rows
+     * @param menu    the menu to populate
+     */
+    private void buildMenuChildren(Element element, Menu menu) {
+        for (Element row : widgetChildren(element)) {
+            String tag = row.getTagName().toLowerCase(Locale.ROOT);
+            if ("separator".equals(tag) || "hr".equals(tag)) {
+                menu.addSeparator();
+                continue;
+            }
+            if ("menu".equals(tag) || "submenu".equals(tag)) {
+                String label = attr(row, "label");
                 if (label.isEmpty()) {
-                    label = attr(row, "label");
+                    label = directTextOf(row);
                 }
-                if ("separator".equalsIgnoreCase(row.getTagName())) {
-                    menu.addSeparator();
-                } else {
-                    menu.addItem(label);
+                MenuItem parentRow = menu.addItem(label);
+                applyCommonAttributes(row, parentRow);
+                if (booleanAttr(row, "disabled")) {
+                    parentRow.setEnabled(false);
+                }
+                buildMenuChildren(row, parentRow.addSubmenu());
+                continue;
+            }
+
+            String label = textOf(row);
+            if (label.isEmpty()) {
+                label = attr(row, "label");
+            }
+            MenuItem item = menu.addItem(label);
+            applyCommonAttributes(row, item);
+            String accelerator = attr(row, "accelerator");
+            if (accelerator.isEmpty()) {
+                accelerator = attr(row, "shortcut");
+            }
+            if (!accelerator.isEmpty()) {
+                item.setAcceleratorText(accelerator);
+            }
+            if (booleanAttr(row, "checked") || booleanAttr(row, "selected")) {
+                item.setCheckable(true);
+                item.setChecked(true);
+            }
+            if (booleanAttr(row, "disabled")) {
+                item.setEnabled(false);
+            }
+            String click = attr(row, "onclick");
+            if (!click.isEmpty()) {
+                Runnable handler = resolveHandler(click, row, "onclick");
+                if (handler != null) {
+                    item.setOnClick(handler::run);
                 }
             }
         }
+    }
+
+    /**
+     * Reads a boolean flag attribute, treating a valueless attribute as true
+     * and {@code false}/{@code 0}/{@code no} as false.
+     */
+    private static boolean booleanAttr(Element element, String name) {
+        Attribute attribute = element.findAttribute(name);
+        if (attribute == null) {
+            return false;
+        }
+        String value = attribute.value();
+        if (value == null || value.isEmpty()) {
+            return true;
+        }
+        String normalized = value.trim();
+        return !("false".equalsIgnoreCase(normalized)
+                || "0".equals(normalized)
+                || "no".equalsIgnoreCase(normalized));
     }
 
     /**
