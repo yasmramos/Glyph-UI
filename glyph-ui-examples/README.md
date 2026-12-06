@@ -9,7 +9,7 @@ class, no demo resources).
 
 | Example | Entry point | Description |
 |---------|-------------|-------------|
-| Widgets tour | `io.github.yasmramos.glyphui.examples.App` | Labelled sections of controls, custom title bar, click handlers |
+| Glyph Studio workspace | `io.github.yasmramos.glyphui.examples.App` | A realistic 1280x820 project workspace: menu bar, toolbar, explorer tree, tabbed overview/issues/settings dashboard, tables, forms and overlays |
 | Declarative DSL demo | `src/main/resources/demo/ui.glyph` + `app.css` | Compose-style `.glyph` DSL + CSS subset loaded by `UiLoader` |
 
 ## Requirements
@@ -23,7 +23,7 @@ class, no demo resources).
 From the repository root, install the library first:
 
 ```bash
-mvn install -DskipTests
+mvn install -DskipTests -Djacoco.skip=true
 ```
 
 Then run an example from this directory:
