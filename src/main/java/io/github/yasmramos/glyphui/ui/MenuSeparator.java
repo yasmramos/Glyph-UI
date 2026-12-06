@@ -85,4 +85,13 @@ public class MenuSeparator extends Component {
     public void onKeyEvent(KeyEvent event) {
         // Not focusable; nothing to do.
     }
+
+    @Override
+    protected void onDispose() {
+        if (linePaint != null && !linePaint.isClosed()) {
+            linePaint.close();
+        }
+        linePaint = null;
+        super.onDispose();
+    }
 }

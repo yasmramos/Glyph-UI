@@ -44,6 +44,13 @@ import java.util.List;
  * activates the highlighted row and typing a letter jumps to the next row
  * starting with it. The pointer and the keyboard share that one highlight,
  * so only one row ever looks selected.</p>
+ *
+ * <p>A row can carry a nested menu ({@link MenuItem#setSubmenu(Menu)}): the
+ * fly-out opens beside the row on hover, on click, or with Right, and Left
+ * returns to the parent. Closing a parent, pressing outside the popups or
+ * pressing ESC closes the submenu first. Menus created by a
+ * {@link MenuBar} also know their neighbours, so Left/Right walk from one
+ * top-level menu to the next while a menu is open.</p>
  */
 public class Menu extends Panel {
 
@@ -53,6 +60,9 @@ public class Menu extends Panel {
     /** Alpha applied to the theme border colour for the popup hairline. */
     private static final int BORDER_ALPHA = 160;
 
+    /** Margin kept between a popup and the layer edges, logical units. */
+    static final float EDGE_MARGIN = 4.0f;
+
     private Component trigger;
     private Paint borderPaint;
 
@@ -61,6 +71,13 @@ public class Menu extends Panel {
 
     /** Row highlighted by the keyboard, or null when no row is highlighted. */
     private MenuItem highlighted;
+
+    /** Row that owns this menu when it is a submenu, or null for a root menu. */
+    private MenuItem parentItem;
+
+    /** Adjacent menus in the same bar, used by Left/Right navigation. */
+    private Menu previousSibling;
+    private Menu nextSibling;
 
     /**
      * Creates a closed menu with no rows and no trigger.
@@ -75,6 +92,58 @@ public class Menu extends Panel {
     @Override
     public AccessibleRole getAccessibleRole() {
         return AccessibleRole.MENU;
+    }
+
+    @Override
+    public String getAccessibleName() {
+        String override = accessibleNameOverride();
+        if (override != null && !override.isEmpty()) {
+            return override;
+        }
+        if (parentItem != null && parentItem.getText() != null
+                && !parentItem.getText().isEmpty()) {
+            return parentItem.getText();
+        }
+        if (trigger != null) {
+            String name = trigger.getAccessibleName();
+            if (name != null && !name.isEmpty()) {
+                return name;
+            }
+        }
+        return super.getAccessibleName();
+    }
+
+    // ------------------------------------------------------------------
+    // Submenu / sibling wiring
+    // ------------------------------------------------------------------
+
+    /**
+     * Gets the row that owns this menu when it is a submenu.
+     *
+     * @return the parent row, or null for a root menu
+     */
+    public MenuItem getParentItem() {
+        return parentItem;
+    }
+
+    /**
+     * Whether this menu opens from a parent row rather than a trigger.
+     *
+     * @return true when this is a submenu
+     */
+    public boolean isSubmenu() {
+        return parentItem != null;
+    }
+
+    /** Called by {@link MenuItem#setSubmenu(Menu)} when the link changes. */
+    void setParentItem(MenuItem parentItem) {
+        this.parentItem = parentItem;
+    }
+
+    /** Links adjacent menu-bar menus for Left/Right navigation. */
+    void setSiblingMenus(Menu previous, Menu next) {
+        this.previousSibling = previous;
+        this.nextSibling = next;
     }
 
     // ------------------------------------------------------------------
@@ -175,7 +244,11 @@ public class Menu extends Panel {
             attachToLayer(layer);
         }
         prepareForShow();
-        positionNearTrigger();
+        if (isSubmenu()) {
+            positionAsSubmenu();
+        } else {
+            positionNearTrigger();
+        }
         setVisible(true);
         // Lay the rows out immediately: Panel.render() would do it on the next
         // frame, but the pointer can reach the popup before that frame is
@@ -192,17 +265,21 @@ public class Menu extends Panel {
      */
     protected void prepareForShow() {
         // Every open starts with no selection: the first arrow key chooses
-        // the first (Down) or last (Up) enabled row.
+        // the first (Down) or last (Up) enabled row. A stale submenu from a
+        // previous open must not survive the reset.
+        closeSubmenus();
         clearHighlight();
         setWidth(getPreferredWidth());
         setHeight(getPreferredHeight());
     }
 
     /**
-     * Closes the menu (no-op when it is already closed).
+     * Closes the menu (no-op when it is already closed). Closing a parent
+     * also closes any submenu it had open, so no orphan popup is left behind.
      */
     public void close() {
         if (isVisible()) {
+            closeSubmenus();
             clearHighlight();
             setVisible(false);
         }
@@ -217,6 +294,20 @@ public class Menu extends Panel {
         } else {
             open();
         }
+    }
+
+    @Override
+    public void remove(Component component) {
+        if (component instanceof MenuItem row && row.getSubmenu() != null) {
+            row.getSubmenu().close();
+        }
+        super.remove(component);
+    }
+
+    @Override
+    public void clear() {
+        closeSubmenus();
+        super.clear();
     }
 
     // ------------------------------------------------------------------
@@ -259,7 +350,60 @@ public class Menu extends Panel {
             if (highlighted != null) {
                 highlighted.fire();
             }
+        } else if (key == GlyphKeys.RIGHT) {
+            if (!enterSubmenu()) {
+                switchToSibling(nextSibling);
+            }
+        } else if (key == GlyphKeys.LEFT) {
+            if (isSubmenu()) {
+                close();
+            } else {
+                switchToSibling(previousSibling);
+            }
         }
+    }
+
+    /**
+     * Opens the submenu of the highlighted row (or of the hovered row when
+     * the keyboard has no selection yet) and moves the highlight into it.
+     *
+     * @return true when a submenu was entered
+     */
+    private boolean enterSubmenu() {
+        MenuItem row = highlighted != null ? highlighted : hoveredRow();
+        if (row == null || !row.hasSubmenu()) {
+            return false;
+        }
+        openSubmenu(row);
+        Menu submenu = row.getSubmenu();
+        if (submenu != null) {
+            submenu.highlightFirst();
+        }
+        return true;
+    }
+
+    /**
+     * Moves to the previous/next menu in the same menu bar. A menu without a
+     * sibling (a standalone drop-down) ignores the key.
+     */
+    private void switchToSibling(Menu sibling) {
+        if (sibling == null || sibling == this) {
+            return;
+        }
+        close();
+        sibling.open();
+        sibling.highlightFirst();
+    }
+
+    /** The row currently painted as hovered, or null. */
+    private MenuItem hoveredRow() {
+        for (Component child : children) {
+            if (child instanceof MenuItem row && row.isVisible() && row.isEnabled()
+                    && row.getState() == ComponentState.HOVER) {
+                return row;
+            }
+        }
+        return null;
     }
 
     /**
@@ -320,6 +464,20 @@ public class Menu extends Panel {
             if (underPointer == null || underPointer != highlighted) {
                 clearHighlight();
             }
+            // Hovering a row with a submenu opens it; moving onto any other
+            // row (or off the rows) closes the previous submenu.
+            if (underPointer != null && underPointer.hasSubmenu()) {
+                openSubmenu(underPointer);
+            } else {
+                closeSubmenus();
+            }
+        } else if (event.getType() == MouseEventType.PRESS) {
+            // Pressing a plain row dismisses an open fly-out immediately, so
+            // a press-and-drag-away does not leave it floating.
+            MenuItem underPointer = itemAt(event.getX() - getX(), event.getY() - getY());
+            if (underPointer != null && !underPointer.hasSubmenu()) {
+                closeSubmenus();
+            }
         }
         return super.onMouseEvent(event);
     }
@@ -373,6 +531,150 @@ public class Menu extends Panel {
         return null;
     }
 
+    // ------------------------------------------------------------------
+    // Submenus
+    // ------------------------------------------------------------------
+
+    /**
+     * Opens the submenu attached to the given row, placing it beside the row
+     * (right edge, flipping left when the layer has no room). The parent menu
+     * stays open and the submenu joins the same popup layer, so it is painted
+     * on top and receives the keyboard first.
+     *
+     * @param row the row whose submenu to open
+     */
+    void openSubmenu(MenuItem row) {
+        if (row == null || !row.isEnabled() || row.getSubmenu() == null) {
+            return;
+        }
+        Menu submenu = row.getSubmenu();
+        closeSubmenusExcept(submenu);
+        if (submenu.isOpen() && submenu.getParentItem() == row) {
+            return;
+        }
+        submenu.ensureInLayer();
+        submenu.prepareForShow();
+        submenu.positionAsSubmenu();
+        submenu.setVisible(true);
+        submenu.doLayout();
+        requestRepaint();
+    }
+
+    /** Closes every open submenu of this menu. */
+    void closeSubmenus() {
+        closeSubmenusExcept(null);
+    }
+
+    /**
+     * The top-level menu of this chain: this menu itself for a root, or the
+     * outermost ancestor for a submenu. Picking an action closes the whole
+     * chain, the way native menu bars dismiss every fly-out at once.
+     */
+    Menu rootMenu() {
+        Menu menu = this;
+        while (menu.isSubmenu()) {
+            Menu parent = menu.findParentMenu();
+            if (parent == null) {
+                break;
+            }
+            menu = parent;
+        }
+        return menu;
+    }
+
+    private void closeSubmenusExcept(Menu keep) {
+        for (Component child : children) {
+            if (child instanceof MenuItem row) {
+                Menu submenu = row.getSubmenu();
+                if (submenu != null && submenu != keep && submenu.isOpen()) {
+                    submenu.close();
+                }
+            }
+        }
+    }
+
+    /**
+     * Makes sure a submenu has a host so its coordinates are meaningful: the
+     * application's popup layer when one is running, otherwise the parent
+     * menu's own host (headless tests build trees without an application).
+     */
+    private void ensureInLayer() {
+        if (getParent() != null) {
+            if (getParent() instanceof PopupLayer layer) {
+                attachToLayer(layer);
+            }
+            return;
+        }
+        AppContext ctx = context() != null ? context() : AppContext.ofCurrent();
+        Application app = ctx != null ? ctx.app() : null;
+        if (app != null) {
+            app.getPopupLayer().add(this);
+            attachToLayer(app.getPopupLayer());
+            return;
+        }
+        Menu parentMenu = findParentMenu();
+        Panel host = parentMenu != null ? parentMenu.getParent() : null;
+        if (host != null) {
+            host.add(this);
+        }
+    }
+
+    /** The menu that contains the row owning this submenu, or null. */
+    private Menu findParentMenu() {
+        if (parentItem == null) {
+            return null;
+        }
+        for (Component c = parentItem.getParent(); c != null; c = c.getParent()) {
+            if (c instanceof Menu menu) {
+                return menu;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Places this submenu beside its parent row: flush with the parent's
+     * right edge and aligned with the row. It flips to the left edge when the
+     * right side would overflow the host, and shifts up at the bottom.
+     */
+    private void positionAsSubmenu() {
+        Menu parentMenu = findParentMenu();
+        if (parentMenu == null) {
+            return;
+        }
+        float parentWidth = parentMenu.getWidth() > 0.0f
+                ? parentMenu.getWidth() : parentMenu.getPreferredWidth();
+        float rowY = parentMenu.getY() + parentItem.getY();
+        float rightX = parentMenu.getX() + parentWidth;
+        float leftX = parentMenu.getX() - getWidth();
+
+        Panel host = getParent();
+        float hostWidth = (host != null && host.getWidth() > 0.0f)
+                ? host.getWidth() : Float.MAX_VALUE;
+        float hostHeight = (host != null && host.getHeight() > 0.0f)
+                ? host.getHeight() : Float.MAX_VALUE;
+
+        float x = rightX;
+        if (hostWidth != Float.MAX_VALUE && x + getWidth() > hostWidth) {
+            x = leftX >= 0.0f ? leftX : Math.max(0.0f, hostWidth - getWidth());
+        }
+        setX(Math.max(0.0f, x));
+
+        float y = rowY;
+        if (hostHeight != Float.MAX_VALUE && y + getHeight() > hostHeight) {
+            y = Math.max(0.0f, hostHeight - getHeight());
+        }
+        setY(Math.max(0.0f, y));
+    }
+
+    /** Highlights the first enabled row, used when entering a submenu. */
+    void highlightFirst() {
+        List<MenuItem> rows = enabledRows();
+        if (!rows.isEmpty()) {
+            setHighlighted(rows.get(0));
+        }
+    }
+
     /**
      * Selects one row and clears every other row's hover state, so the
      * keyboard and the pointer can never leave two rows looking selected.
@@ -406,6 +708,9 @@ public class Menu extends Panel {
                 row.setState(ComponentState.IDLE);
             }
         }
+        // The pointer left every popup: a submenu opened by hover must not
+        // stay on screen next to a parent the user has moved away from.
+        closeSubmenus();
     }
 
     /** Drops the keyboard selection (also clears a pointer hover). */
@@ -437,14 +742,25 @@ public class Menu extends Panel {
 
         float belowY = triggerY + trigger.getHeight();
         float menuHeight = getHeight();
+        float menuWidth = getWidth();
         Panel layer = getParent();
+        float layerWidth = (layer != null && layer.getWidth() > 0.0f)
+                ? layer.getWidth() : Float.MAX_VALUE;
         float layerHeight = (layer != null && layer.getHeight() > 0.0f)
                 ? layer.getHeight() : Float.MAX_VALUE;
 
-        setX(triggerX);
+        // A trigger near the right edge must not push the popup off-screen:
+        // shift it left just enough to fit, the way native menus do.
+        float x = triggerX;
+        if (layerWidth != Float.MAX_VALUE && x + menuWidth > layerWidth) {
+            x = Math.max(0.0f, layerWidth - menuWidth - EDGE_MARGIN);
+        }
+        setX(Math.max(0.0f, x));
+
         setY(belowY + menuHeight <= layerHeight
                 ? belowY
-                : Math.max(0.0f, triggerY - menuHeight));
+                : Math.max(0.0f, Math.min(triggerY - menuHeight,
+                        layerHeight - menuHeight)));
     }
 
     // ------------------------------------------------------------------
@@ -545,6 +861,13 @@ public class Menu extends Panel {
 
     @Override
     protected void onDispose() {
+        if (parentItem != null) {
+            MenuItem owner = parentItem;
+            parentItem = null;
+            if (owner.getSubmenu() == this) {
+                owner.setSubmenu(null);
+            }
+        }
         detachFromLayer();
         if (borderPaint != null) {
             borderPaint.close();

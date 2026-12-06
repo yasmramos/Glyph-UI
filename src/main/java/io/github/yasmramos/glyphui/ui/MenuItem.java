@@ -20,15 +20,17 @@ import java.util.logging.Logger;
  * <p>A menu item renders, left to right: a leading gutter (a check mark when
  * the item is {@linkplain #setCheckable(boolean) checkable} and checked,
  * otherwise the {@linkplain #setIcon(Image) icon} when one is set), the label,
- * and an optional right-aligned accelerator text (e.g. {@code Ctrl+S}). Rows
- * keep their text at a fixed offset so mixed icon/non-icon rows stay aligned,
- * the way native menu bars do.</p>
+ * an optional right-aligned accelerator text (e.g. {@code Ctrl+S}), and a
+ * trailing chevron when the row {@linkplain #setSubmenu(Menu) opens a
+ * submenu}. Rows keep their text at a fixed offset so mixed icon/non-icon rows
+ * stay aligned, the way native menu bars do.</p>
  *
  * <p>Interaction mirrors {@link Button}: hovering highlights the row, pressing
  * and releasing inside it activates the {@link ClickListener}. Activation
  * toggles the checked state of a checkable item first, then runs the handler,
- * and finally closes the owning {@link Menu}. Disabled rows ignore the
- * pointer entirely.</p>
+ * and finally closes the owning {@link Menu}. A row with a submenu opens it
+ * instead and leaves the parent menu up. Disabled rows ignore the pointer
+ * entirely.</p>
  *
  * <p>Like every toolkit widget, no native resources are allocated in the
  * constructor: paints are created lazily on the first
@@ -54,12 +56,22 @@ public class MenuItem extends Component {
     /** Minimum gap between the label and the accelerator text. */
     static final float ACCEL_GAP = 24.0f;
 
-    /** Stroke width of the check mark. */
+    /** Gap between the trailing content and the submenu chevron. */
+    static final float SUBMENU_GAP = 12.0f;
+
+    /** Width of the submenu chevron. */
+    static final float SUBMENU_CHEVRON_WIDTH = 5.0f;
+
+    /** Half-height of the submenu chevron. */
+    static final float SUBMENU_CHEVRON_HALF_HEIGHT = 4.0f;
+
+    /** Stroke width of the check mark and the submenu chevron. */
     private static final float CHECK_STROKE = 1.8f;
 
     private String text;
     private Image icon;
     private String acceleratorText;
+    private Menu submenu;
     private boolean checkable;
     private boolean checked;
     private ClickListener onClick;
@@ -98,6 +110,15 @@ public class MenuItem extends Component {
     @Override
     public AccessibleRole getAccessibleRole() {
         return AccessibleRole.MENU_ITEM;
+    }
+
+    @Override
+    public String getAccessibleName() {
+        String override = accessibleNameOverride();
+        if (override != null && !override.isEmpty()) {
+            return override;
+        }
+        return text != null && !text.isEmpty() ? text : super.getAccessibleName();
     }
 
     @Override
@@ -165,6 +186,61 @@ public class MenuItem extends Component {
     public void setAcceleratorText(String acceleratorText) {
         this.acceleratorText = acceleratorText;
         requestRepaint();
+    }
+
+    /**
+     * Gets the submenu that opens from this row.
+     *
+     * @return the submenu, or null when this is a leaf row
+     */
+    public Menu getSubmenu() {
+        return submenu;
+    }
+
+    /**
+     * Attaches a submenu to this row. A row with a submenu draws a trailing
+     * chevron and opens the submenu instead of running its click handler, so
+     * it acts as a group heading rather than an action.
+     *
+     * <p>The row owns the submenu: disposing the row disposes it too. Pass
+     * {@code null} to detach and leave the previous submenu untouched.</p>
+     *
+     * @param submenu the submenu to attach, or null to detach
+     */
+    public void setSubmenu(Menu submenu) {
+        if (this.submenu == submenu) {
+            return;
+        }
+        if (this.submenu != null) {
+            this.submenu.setParentItem(null);
+        }
+        this.submenu = submenu;
+        if (submenu != null) {
+            submenu.setParentItem(this);
+        }
+        invalidateLayout();
+        requestRepaint();
+    }
+
+    /**
+     * Creates an empty submenu, attaches it to this row and returns it, for
+     * the common "group heading with children" pattern.
+     *
+     * @return the new submenu, for adding rows
+     */
+    public Menu addSubmenu() {
+        Menu created = new Menu();
+        setSubmenu(created);
+        return created;
+    }
+
+    /**
+     * Whether this row opens a submenu.
+     *
+     * @return true when a submenu is attached
+     */
+    public boolean hasSubmenu() {
+        return submenu != null;
     }
 
     /**
@@ -264,6 +340,9 @@ public class MenuItem extends Component {
         if (acceleratorText != null && !acceleratorText.isEmpty()) {
             width += ACCEL_GAP + accelWidth;
         }
+        if (submenu != null) {
+            width += SUBMENU_GAP + SUBMENU_CHEVRON_WIDTH;
+        }
         width += H_PADDING;
 
         float lineHeight = f.getMetrics().getDescent() - f.getMetrics().getAscent();
@@ -353,12 +432,26 @@ public class MenuItem extends Component {
         float textX = H_PADDING + GUTTER + GUTTER_GAP;
         canvas.drawString(text == null ? "" : text, textX, baseline, textPaint, f);
 
-        // Accelerator, right-aligned and always muted.
+        // Trailing content is laid out from the right edge: the submenu
+        // chevron owns the last slot and the accelerator sits before it.
+        float trailingWidth = submenu != null
+                ? SUBMENU_GAP + SUBMENU_CHEVRON_WIDTH : 0.0f;
         if (acceleratorText != null && !acceleratorText.isEmpty()) {
             float accelWidth = canvas.measureText(acceleratorText, f);
             textPaint.setColor(theme.getControlTextDisabledColor());
             canvas.drawString(acceleratorText,
-                    width - H_PADDING - accelWidth, baseline, textPaint, f);
+                    width - H_PADDING - trailingWidth - accelWidth,
+                    baseline, textPaint, f);
+        }
+        if (submenu != null) {
+            checkPaint.setColor(enabled
+                    ? theme.getControlTextColor() : theme.getControlTextDisabledColor());
+            float chevronX = width - H_PADDING - SUBMENU_CHEVRON_WIDTH;
+            float half = SUBMENU_CHEVRON_HALF_HEIGHT;
+            canvas.drawLine(chevronX, centerY - half,
+                    chevronX + SUBMENU_CHEVRON_WIDTH, centerY, checkPaint);
+            canvas.drawLine(chevronX + SUBMENU_CHEVRON_WIDTH, centerY,
+                    chevronX, centerY + half, checkPaint);
         }
     }
 
@@ -396,10 +489,11 @@ public class MenuItem extends Component {
     }
 
     /**
-     * Activates this row the same way a pointer pick does: toggles the
-     * checked state (checkable rows only), runs the click handler and closes
-     * the owning menu. Used by keyboard navigation ({@link Menu} Enter/Space)
-     * and safe to call directly.
+     * Activates this row the same way a pointer pick does: opens the submenu
+     * when one is attached, otherwise toggles the checked state (checkable
+     * rows only), runs the click handler and closes the owning menu. Used by
+     * keyboard navigation ({@link Menu} Enter/Space) and safe to call
+     * directly.
      *
      * @return true when the row was activated; false when it is disabled
      */
@@ -412,12 +506,22 @@ public class MenuItem extends Component {
     }
 
     /**
-     * Runs the activation sequence: toggle the checked state (checkable rows
+     * Runs the activation sequence: a row with a submenu opens it and leaves
+     * the parent menu up; otherwise toggle the checked state (checkable rows
      * only), invoke the handler, then close the owning menu. A throwing
      * handler is logged and never prevents the menu from closing, so the UI
      * cannot be left with a stale open popup.
      */
     private void runClick() {
+        if (submenu != null) {
+            Menu owner = findMenu();
+            if (owner != null) {
+                owner.openSubmenu(this);
+            } else {
+                submenu.open();
+            }
+            return;
+        }
         if (checkable) {
             setChecked(!checked);
         }
@@ -430,7 +534,9 @@ public class MenuItem extends Component {
         }
         Menu menu = findMenu();
         if (menu != null) {
-            menu.close();
+            // Picking an action dismisses the whole fly-out chain, not just
+            // the submenu the row lives in.
+            menu.rootMenu().close();
         }
     }
 
@@ -452,5 +558,34 @@ public class MenuItem extends Component {
     public void onKeyEvent(io.github.yasmramos.glyphui.events.KeyEvent event) {
         // Rows are not focusable in this iteration, so no key ever reaches
         // them; the hook exists to satisfy the Component contract.
+    }
+
+    @Override
+    protected void onDispose() {
+        // A row owns its submenu (the layer hosts it, not the row), so
+        // release it explicitly instead of relying on the parent's cascade.
+        if (submenu != null) {
+            Menu owned = submenu;
+            submenu = null;
+            owned.setParentItem(null);
+            Panel host = owned.getParent();
+            if (host != null) {
+                host.remove(owned);
+            }
+            owned.dispose();
+        }
+        close(rowPaint);
+        rowPaint = null;
+        close(textPaint);
+        textPaint = null;
+        close(checkPaint);
+        checkPaint = null;
+        super.onDispose();
+    }
+
+    private static void close(Paint paint) {
+        if (paint != null && !paint.isClosed()) {
+            paint.close();
+        }
     }
 }

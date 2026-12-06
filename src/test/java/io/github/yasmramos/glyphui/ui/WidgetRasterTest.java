@@ -576,6 +576,35 @@ class WidgetRasterTest extends io.github.yasmramos.glyphui.TestBase {
                     + "the page show through the rows");
             menu.dispose();
         }
+
+        @Test
+        @DisplayName("a submenu row paints a chevron in its trailing slot")
+        void submenuRowPaintsChevron() {
+            canvas.clear(OPAQUE_BLUE);
+
+            MenuItem item = new MenuItem("Exportar");
+            item.addSubmenu();
+            item.setX(0.0f);
+            item.setY(0.0f);
+            item.setWidth(140.0f);
+            item.setHeight(28.0f);
+            item.renderInternal(canvas);
+            canvas.flush();
+
+            // The chevron owns the last slot before the right padding:
+            // x in [width - 15, width - 10], centred vertically.
+            boolean painted = false;
+            for (int y = 9; y <= 19 && !painted; y++) {
+                for (int x = 124; x <= 132; x++) {
+                    if (pixelAt(x, y) != OPAQUE_BLUE) {
+                        painted = true;
+                        break;
+                    }
+                }
+            }
+            assertTrue(painted, "the row must draw a chevron for its submenu");
+            item.dispose();
+        }
     }
 
     // ---- renderInternal() template guarantees ------------------------------

@@ -306,15 +306,23 @@ the window title is centred, and the min/max/close controls are pinned right.
 
 ```java
 import io.github.yasmramos.glyphui.ui.Form;
+import io.github.yasmramos.glyphui.ui.Menu;
 
 public static void main(String[] args) {
     Form form = new Form("My App", 1280, 720)
             .decorated(false);   // no native title bar: Form's TitleBar is used
-    form.addMenu("File").addItem("Quit", () -> form.dispose());
+    Menu file = form.addMenu("File");
+    file.addItem("Quit").setOnClick(() -> form.dispose());
+    Menu export = file.addItem("Export").addSubmenu();
+    export.addItem("PDF").setOnClick(() -> System.out.println("PDF"));
     form.add(new Button("Click Me!"));
     form.setVisible(true);       // shows the window and runs until it closes
 }
 ```
+
+A row with a submenu opens a fly-out beside it on hover, on click, or with
+Right; Left returns to the parent. While a menu is open, Left/Right also walk
+between the bar's top-level menus, and ESC closes the deepest popup first.
 
 `setVisible(true)` is the Swing-style entry point: for a form that has no
 application yet it creates one and runs the event loop on the calling (main)
@@ -339,7 +347,7 @@ import io.github.yasmramos.glyphui.core.Application;
 
 try (Application app = new Application()) {
     Form form = app.createForm("My App", 1280, 720).decorated(false);
-    form.addMenu("File").addItem("Quit", () -> form.requestClose());
+    form.addMenu("File").addItem("Quit").setOnClick(() -> form.requestClose());
     app.run();
 }
 ```
@@ -494,6 +502,24 @@ Column(id = "root", class = "page", gap = 12, padding = 24) {
   (the `{` delimiter collides with bindings).
 - Comments use `//` or `/* ... */`.
 
+Menus use the same call syntax: `Item` is a row, `Separator` a divider and a
+nested `Menu` a fly-out submenu. Rows accept `accelerator`/`shortcut`,
+`checked`/`selected`, `disabled` and `onClick`:
+
+```glyph
+MenuBar(id = "bar") {
+    Menu("File") {
+        Item("New", accelerator = "Ctrl+N", onClick = newDocument)
+        Menu("Export") {
+            Item("PDF", onClick = exportPdf)
+            Item("PNG", onClick = exportPng)
+        }
+        Separator()
+        Item("Quit", accelerator = "Alt+F4", onClick = quit)
+    }
+}
+```
+
 ```java
 UiLoader loader = new UiLoader();
 Panel root = (Panel) loader.load("/demo/ui.glyph", new MyController());
@@ -581,8 +607,9 @@ HTML-ish aliases remain for compatibility:
 | `togglebutton` | `ToggleButton` | text from tag body; `on`/`checked`/`selected` starts it on |
 | `tooltip` | `Tooltip` | `text`/body; `delay` before it appears |
 | `toast` | `Toast` | `text`/body; `level`/`type` = `info`/`success`/`warning`/`error`; `duration` |
-| `menubar` | `MenuBar` | container; `<menu label="...">` children hold the rows |
-| `contextmenu` | `ContextMenu` | closed on load; `<item>`/`<separator>` children |
+| `menubar` | `MenuBar` | container; `<menu label="...">` children hold the rows; a nested `<menu>` is a submenu |
+| `contextmenu` | `ContextMenu` | closed on load; `<item>`/`<separator>` children; nested `<menu>` is a submenu |
+| menu rows | `MenuItem` | `accelerator`/`shortcut`, `checked`/`selected`, `disabled`, `onclick` |
 | `statusbar` | `StatusBar` | container; `<span>` children become segments |
 | `select`   | `Dropdown`  | `placeholder`; `<option>` children (`value`, `selected`) |
 | `scroll`   | `ScrollPane` | scrollable container; takes children       |

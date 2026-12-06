@@ -83,6 +83,26 @@ public class MenuBar extends Panel {
         return AccessibleRole.MENU_BAR;
     }
 
+    @Override
+    public String getAccessibleName() {
+        String override = accessibleNameOverride();
+        if (override != null && !override.isEmpty()) {
+            return override;
+        }
+        if (!triggers.isEmpty()) {
+            StringBuilder names = new StringBuilder();
+            for (Button trigger : triggers) {
+                if (names.length() > 0) {
+                    names.append(", ");
+                }
+                String text = trigger.getText();
+                names.append(text == null ? "" : text);
+            }
+            return names.toString();
+        }
+        return super.getAccessibleName();
+    }
+
     /**
      * Appends a menu with a trigger button carrying the supplied title.
      *
@@ -100,8 +120,21 @@ public class MenuBar extends Panel {
         add(trigger);
         triggers.add(trigger);
         menus.add(menu);
+        relinkSiblings();
         invalidateLayout();
         return menu;
+    }
+
+    /**
+     * Refreshes the previous/next links between menus so Left/Right moves
+     * between the bar's menus while one is open.
+     */
+    private void relinkSiblings() {
+        for (int i = 0; i < menus.size(); i++) {
+            Menu previous = i > 0 ? menus.get(i - 1) : null;
+            Menu next = i + 1 < menus.size() ? menus.get(i + 1) : null;
+            menus.get(i).setSiblingMenus(previous, next);
+        }
     }
 
     /**
@@ -277,6 +310,13 @@ public class MenuBar extends Panel {
 
     @Override
     protected void onDispose() {
+        // Menus are popups hosted by the layer, not children of the bar, so
+        // the normal child cascade never reaches them.
+        for (Menu menu : menus) {
+            menu.dispose();
+        }
+        menus.clear();
+        triggers.clear();
         close(bgPaint);
         bgPaint = null;
         close(borderPaint);
