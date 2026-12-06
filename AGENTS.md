@@ -122,6 +122,11 @@ Rows own their submenu: `MenuItem.onDispose` detaches and disposes it, and
 `Menu.remove/clear` close an open submenu first. Preserve that ownership when
 adding another host for menus.
 
+`PopupLayer` installs an `AbsoluteLayout`: every popup assigns its own bounds
+(`Menu.prepareForShow`, `Tooltip.show`, `Dialog.show`, `ToastHost.relayoutStack`).
+Never give the layer a flow layout — its default column flex stretches each
+visible popup to the window width, which also stretches the menu rows.
+
 `UiLoader.buildMenuChildren` is shared by `<menubar>` and `<contextmenu>` (XML
 and DSL): `<menu>`/`Menu` nests a submenu, `<separator>`/`Separator` a divider,
 anything else a row. Row attributes: `accelerator`/`shortcut`,
