@@ -93,7 +93,7 @@ public class Toolbar extends Panel {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         float tallest = 0.0f;

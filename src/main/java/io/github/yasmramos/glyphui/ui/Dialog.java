@@ -733,7 +733,7 @@ public class Dialog extends Panel {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return Math.max(MIN_WIDTH, surfaceWidth());
@@ -741,7 +741,7 @@ public class Dialog extends Panel {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         return surfaceHeight();

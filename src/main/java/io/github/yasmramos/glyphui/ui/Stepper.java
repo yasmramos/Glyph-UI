@@ -269,7 +269,7 @@ public class Stepper extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         if (labels.isEmpty()) {
@@ -287,7 +287,7 @@ public class Stepper extends Component {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         FontMetrics metrics = font().getMetrics();

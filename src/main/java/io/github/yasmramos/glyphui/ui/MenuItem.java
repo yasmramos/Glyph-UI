@@ -310,7 +310,7 @@ public class MenuItem extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return measure(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY).getWidth();
@@ -318,7 +318,7 @@ public class MenuItem extends Component {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         return measure(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY).getHeight();

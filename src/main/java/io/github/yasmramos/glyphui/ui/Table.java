@@ -614,7 +614,7 @@ public class Table extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         Font f = font();
@@ -628,7 +628,7 @@ public class Table extends Component {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         int visible = rows.isEmpty() ? DEFAULT_VISIBLE_ROWS

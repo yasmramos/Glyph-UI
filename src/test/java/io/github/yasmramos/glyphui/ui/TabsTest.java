@@ -197,6 +197,26 @@ class TabsTest extends TestBase {
     }
 
     @Test
+    void switchingTabLaysOutNewlyVisiblePage() {
+        Tabs tabs = new Tabs();
+        tabs.setWidth(200.0f);
+        tabs.setHeight(150.0f);
+        Label first = new Label("a");
+        Label second = new Label("b");
+        tabs.addTab("A", first);
+        tabs.addTab("B", second);
+        tabs.doLayout();
+
+        tabs.setSelectedIndex(1);
+        tabs.doLayout();
+
+        assertTrue(second.getWidth() > 0.0f,
+                "the newly selected page must receive its layout width");
+        assertTrue(second.getHeight() > 0.0f,
+                "the newly selected page must receive its layout height");
+    }
+
+    @Test
     void changingTabStartsAGlideAndSettlesUnderTheNewLabel() {
         Tabs tabs = new Tabs();
         tabs.setWidth(200.0f);

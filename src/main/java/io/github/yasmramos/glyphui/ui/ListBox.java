@@ -352,7 +352,7 @@ public class ListBox extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         Font f = font();
@@ -365,7 +365,7 @@ public class ListBox extends Component {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         int rows = items.isEmpty() ? DEFAULT_VISIBLE_ROWS

@@ -470,7 +470,7 @@ public class Button extends Component implements Textual, Animatable {
     @Override
     public float getPreferredWidth() {
         // User-provided bounds are the preferred size (see Component).
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return measure(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY).getWidth();
@@ -478,7 +478,7 @@ public class Button extends Component implements Textual, Animatable {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         return measure(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY).getHeight();

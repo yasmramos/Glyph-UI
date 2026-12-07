@@ -530,7 +530,7 @@ public class TextArea extends TextField {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return getWidth();
         }
         Font font = areaFont();
@@ -542,7 +542,7 @@ public class TextArea extends TextField {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return getHeight();
         }
         Font font = areaFont();

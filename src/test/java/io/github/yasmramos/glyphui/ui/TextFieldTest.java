@@ -64,6 +64,18 @@ public class TextFieldTest extends TestBase {
     }
 
     @Test
+    public void testWidthOnlyKeepsPreferredHeight() {
+        TextField field = new TextField();
+        float preferredHeight = field.getPreferredHeight();
+
+        field.setWidth(240.0f);
+        var measured = field.measure(1000.0f, 1000.0f);
+
+        assertEquals(240.0f, measured.getWidth(), 1e-3f);
+        assertEquals(preferredHeight, measured.getHeight(), 1e-3f);
+    }
+
+    @Test
     public void testTypingInsertsAtCaret() {
         field.onCharTyped('H');
         field.onCharTyped('i');

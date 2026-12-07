@@ -45,7 +45,7 @@ Maven project, which depends on the toolkit jar. Install the library locally
 first, then run any example from the examples directory:
 
 ```bash
-mvn install -DskipTests          # from the repository root (installs glyph-ui)
+mvn install -DskipTests -Djacoco.skip=true   # from the repository root (installs glyph-ui)
 cd glyph-ui-examples
 mvn exec:java                    # runs io.github.yasmramos.glyphui.examples.App
 ```

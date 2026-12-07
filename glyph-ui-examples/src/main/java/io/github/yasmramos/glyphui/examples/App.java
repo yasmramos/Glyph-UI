@@ -1,259 +1,381 @@
 package io.github.yasmramos.glyphui.examples;
 
-import io.github.yasmramos.glyphui.graphics.Image;
+import io.github.yasmramos.glyphui.core.Application;
 import io.github.yasmramos.glyphui.graphics.Theme;
-import io.github.yasmramos.glyphui.layout.FlexLayout;
+import io.github.yasmramos.glyphui.ui.Avatar;
+import io.github.yasmramos.glyphui.ui.Badge;
+import io.github.yasmramos.glyphui.ui.Breadcrumb;
 import io.github.yasmramos.glyphui.ui.Button;
+import io.github.yasmramos.glyphui.ui.Dialog;
+import io.github.yasmramos.glyphui.ui.Dropdown;
 import io.github.yasmramos.glyphui.ui.Form;
 import io.github.yasmramos.glyphui.ui.Label;
+import io.github.yasmramos.glyphui.ui.Link;
+import io.github.yasmramos.glyphui.ui.ListBox;
 import io.github.yasmramos.glyphui.ui.Menu;
 import io.github.yasmramos.glyphui.ui.MenuItem;
 import io.github.yasmramos.glyphui.ui.Panel;
-import io.github.yasmramos.glyphui.ui.PasswordField;
-import io.github.yasmramos.glyphui.ui.TextArea;
+import io.github.yasmramos.glyphui.ui.SplitPane;
+import io.github.yasmramos.glyphui.ui.StatusBar;
+import io.github.yasmramos.glyphui.ui.Tabs;
 import io.github.yasmramos.glyphui.ui.TextField;
-
-import java.io.IOException;
+import io.github.yasmramos.glyphui.ui.Toast;
+import io.github.yasmramos.glyphui.ui.ToggleButton;
+import io.github.yasmramos.glyphui.ui.Toolbar;
+import io.github.yasmramos.glyphui.ui.TreeView;
 
 /**
- * Example application exercising the main widgets: labels, buttons, a text
- * field and nested panels driven by {@link FlexLayout}.
+ * A realistic Glyph UI application: a small project workspace with a menu bar,
+ * toolbar, explorer sidebar, tabbed dashboard, issue tracker and settings form.
  *
- * <p>The main window is a {@link Form} — the toolkit's {@code JFrame}-style
- * top-level window. The form is undecorated, so its own
- * {@link io.github.yasmramos.glyphui.ui.TitleBar} becomes the chrome and hosts
- * the menu bar in its leading zone, the window title in its centre and the
- * min/max/close controls at its trailing edge. Below the chrome sits the form's
- * content pane, a vertical column of labelled sections, each a horizontal row
- * of controls.</p>
- *
- * <p>Moved out of the core library into the standalone
- * {@code glyph-ui-examples} module so the published toolkit jar stays free
- * of demo entry points.</p>
+ * <p>It intentionally exercises the whole widget catalogue: containers and
+ * layouts, menus and submenus, text inputs, selection controls, sliders,
+ * tables, trees, overlays (tooltip, toast, dialog, context menu) and the
+ * status bar. The app uses the explicit {@link Application} entry point so it
+ * can register the animation-driven widgets and drive the frame loop.</p>
  */
 public class App {
 
-    /** Neutral grey that reads well on the default theme background. */
-    private static final int MUTED = 0xFF9CA3AF;
-    /** Content column width, shared by every section so edges line up. */
-    private static final float COLUMN = 520.0f;
-    /** Height of a control row. */
-    private static final float ROW = 44.0f;
+    private static final int GRAPHITE_BACKGROUND = 0xFF2B3038;
+    private static final int GRAPHITE_SURFACE = 0xFF363D48;
+    private static final int GRAPHITE_HOVER = 0xFF414A59;
+    private static final int GRAPHITE_PRESSED = 0xFF4D5768;
+    private static final int GRAPHITE_INPUT = 0xFF313843;
+    private static final int GRAPHITE_BORDER = 0xFF4A5363;
+    private static final int GRAPHITE_TITLE_BAR = 0xFF24282F;
+    private static final int GRAPHITE_TEXT = 0xFFEAEDF2;
+
+    private final Application app;
+    private final Form form;
+    private final StatusBar statusBar = new StatusBar();
+
+    private Toolbar toolbar;
+    private Panel sidebar;
+    private Tabs tabs;
+    private IssuesPanel issues;
 
     public static void main(String[] args) {
-        // Swing-style entry point: build the Form, then show it. Showing a form
-        // that has no application yet creates one and runs its event loop on
-        // this (main) thread until the window is closed — no Application object
-        // to wire up, exactly like new JFrame(...).setVisible(true).
-        Form form = new Form("Glyph UI — widgets tour", 800, 600)
-                .decorated(false);
-        fillArchivo(form.addMenu("Archivo"));
-        fillEditar(form.addMenu("Editar"));
-        fillVer(form.addMenu("Ver"));
-
-        // ---- Content column (grows to fill the space below the bar) ----
-        FlexLayout column = new FlexLayout(FlexLayout.Direction.COLUMN,
-                FlexLayout.Justify.FLEX_START, FlexLayout.Align.FLEX_START);
-        column.setPadding(24.0f);
-        column.setGap(8.0f);
-        Panel content = form.getContentPane();
-        content.setLayoutManager(column);
-
-        // ---- Header -----------------------------------------------------
-        Label title = new Label("Glyph UI");
-        title.setFontSize(28.0f);
-        content.add(title);
-
-        Label subtitle = new Label("Buttons, text fields and nested layouts");
-        subtitle.setTextColor(MUTED);
-        content.add(subtitle);
-
-        // ---- Interactive counter ----------------------------------------
-        content.add(caption("Counter (nested panels + FlexLayout)"));
-
-        // A stateful widget: the click handler mutates a label, which is
-        // repainted on demand (setText requests the repaint implicitly).
-        Label counterValue = new Label("0");
-        counterValue.setFontSize(20.0f);
-
-        final int[] count = {0};
-        Button decrement = new Button("−");
-        Button increment = new Button("+");
-        increment.setOnClick(() -> counterValue.setText(String.valueOf(++count[0])));
-        decrement.setOnClick(() -> counterValue.setText(String.valueOf(--count[0])));
-
-        Panel counterRow = row();
-        counterRow.setLayoutManager(new FlexLayout(FlexLayout.Direction.ROW,
-                FlexLayout.Justify.CENTER, FlexLayout.Align.CENTER));
-        counterRow.add(decrement);
-        counterRow.add(counterValue);
-        counterRow.add(increment);
-        content.add(counterRow);
-
-        // ---- Text field wired to a label --------------------------------
-        content.add(caption("TextField (placeholder + live echo)"));
-
-        // The handler runs on the UI thread, so mutating other widgets from
-        // it needs no synchronization.
-        Label echo = new Label("Type above…");
-        echo.setTextColor(MUTED);
-
-        TextField field = new TextField();
-        field.setPlaceholder("Your name");
-        field.setOnTextChanged(() -> {
-            String text = field.getText();
-            echo.setText(text.isEmpty() ? "Type above…" : "Hello, " + text + "!");
-        });
-
-        Panel fieldRow = row();
-        fieldRow.setLayoutManager(new FlexLayout(FlexLayout.Direction.ROW,
-                FlexLayout.Justify.FLEX_START, FlexLayout.Align.CENTER));
-        fieldRow.add(field);
-        content.add(fieldRow);
-        content.add(echo);
-
-        // ---- Masked and multi-line inputs -------------------------------
-        content.add(caption("PasswordField (masked) and TextArea (multi-line)"));
-
-        PasswordField password = new PasswordField();
-        password.setPlaceholder("Password");
-        password.setWidth(COLUMN);
-
-        TextArea notes = new TextArea();
-        notes.setPlaceholder("Notes…");
-        notes.setWidth(COLUMN);
-        notes.setHeight(96.0f);
-        notes.setText("First line\nSecond line");
-
-        Panel passwordRow = row();
-        passwordRow.setLayoutManager(new FlexLayout(FlexLayout.Direction.ROW,
-                FlexLayout.Justify.FLEX_START, FlexLayout.Align.CENTER));
-        passwordRow.add(password);
-        content.add(passwordRow);
-
-        // The multi-line area needs a taller row than the default one.
-        Panel notesRow = row();
-        notesRow.setHeight(112.0f);
-        notesRow.setLayoutManager(new FlexLayout(FlexLayout.Direction.ROW,
-                FlexLayout.Justify.FLEX_START, FlexLayout.Align.CENTER));
-        notesRow.add(notes);
-        content.add(notesRow);
-
-        // ---- Buttons: intrinsic vs. fixed size --------------------------
-        content.add(caption("Buttons (auto-sized and fixed)"));
-
-        // Preferred sizes come from the measured text, so no bounds are
-        // needed under a layout manager; an explicit size wins over it.
-        Button primary = new Button("Click here!");
-        Button secondary = new Button("Second button");
-        Button fixed = new Button(200, ROW, "Fixed size button");
-
-        primary.setOnClick(() -> System.out.println("Hello Glyph UI!"));
-        secondary.setOnClick(() -> System.out.println("Second button clicked!"));
-        fixed.setOnClick(() -> System.out.println("Third button clicked!"));
-
-        Panel buttonsRow = row();
-        buttonsRow.setLayoutManager(new FlexLayout(FlexLayout.Direction.ROW,
-                FlexLayout.Justify.FLEX_START, FlexLayout.Align.CENTER));
-        buttonsRow.add(primary);
-        buttonsRow.add(secondary);
-        buttonsRow.add(fixed);
-        content.add(buttonsRow);
-
-        // ---- Labels: multi-line captions -------------------------------
-        content.add(caption("Label (multi-line, one line per \\n)"));
-
-        Label verse = new Label("Labels hold any text.\nSecond line, same box.\nThird line too.");
-        verse.setTextColor(Theme.current().getForegroundColor());
-        content.add(verse);
-
-        // Run the application
-        form.setVisible(true);   // shows the window, runs until it closes
-    }
-
-    /** A muted caption label introducing one section. */
-    private static Label caption(String text) {
-        Label label = new Label(text);
-        label.setTextColor(MUTED);
-        return label;
-    }
-
-    // ------------------------------------------------------------------
-    // Title-bar menus
-    // ------------------------------------------------------------------
-
-    /** File actions: rows with icons, shortcuts, a submenu and a separator. */
-    private static void fillArchivo(Menu menu) {
-        addItem(menu, "Nuevo", "Ctrl+N", icon("new"));
-        addItem(menu, "Abrir…", "Ctrl+O", icon("open"));
-        addItem(menu, "Guardar", "Ctrl+S", icon("save"));
-        menu.addSeparator();
-        // A row with a submenu is a group heading: hovering or clicking it
-        // opens the fly-out, and Right/Left walk into and out of it.
-        MenuItem export = menu.addItem("Exportar");
-        Menu exportFormats = export.addSubmenu();
-        addItem(exportFormats, "PDF", null, null);
-        addItem(exportFormats, "PNG", null, null);
-        menu.addSeparator();
-        addItem(menu, "Salir", "Alt+F4", null);
-    }
-
-    /** Edit actions: includes a disabled row (nothing to paste yet). */
-    private static void fillEditar(Menu menu) {
-        addItem(menu, "Deshacer", "Ctrl+Z", null);
-        menu.addSeparator();
-        addItem(menu, "Cortar", "Ctrl+X", null);
-        addItem(menu, "Copiar", "Ctrl+C", null);
-        MenuItem paste = addItem(menu, "Pegar", "Ctrl+V", null);
-        // Disabled rows stay visible (so the shortcut is discoverable) but
-        // ignore the pointer entirely.
-        paste.setEnabled(false);
-    }
-
-    /** View options: checkable rows toggle their own check mark on click. */
-    private static void fillVer(Menu menu) {
-        MenuItem toolbar = addItem(menu, "Barra de herramientas", null, null);
-        toolbar.setCheckable(true);
-        toolbar.setChecked(true);
-        toolbar.setOnClick(() -> System.out.println(
-                "menu: Barra de herramientas = " + toolbar.isChecked()));
-        MenuItem status = addItem(menu, "Barra de estado", null, null);
-        status.setCheckable(true);
-        status.setOnClick(() -> System.out.println(
-                "menu: Barra de estado = " + status.isChecked()));
-        menu.addSeparator();
-        addItem(menu, "Acercar", "Ctrl++", null);
-        addItem(menu, "Alejar", "Ctrl+−", null);
-    }
-
-    /** Appends an item with an accelerator and a printer-style action. */
-    private static MenuItem addItem(Menu menu, String text, String accelerator, Image icon) {
-        MenuItem item = menu.addItem(text, icon);
-        item.setAcceleratorText(accelerator);
-        item.setOnClick(() -> System.out.println("menu: " + text));
-        return item;
-    }
-
-    /**
-     * Loads a 16px menu icon from the classpath. Icons are decoration: a
-     * missing file degrades to a plain row instead of breaking the menu.
-     */
-    private static Image icon(String name) {
-        try {
-            return Image.loadResource("/icons/" + name + ".png");
-        } catch (IOException e) {
-            System.err.println("menu icon missing: " + name + " (" + e.getMessage() + ")");
-            return null;
+        Theme.setCurrent(studioTheme());
+        try (Application app = new Application()) {
+            Form form = app.createForm("Glyph Studio — Apollo workspace", 1280, 820)
+                    .decorated(false);
+            new App(app, form).start();
+            form.setVisible(true);
+            app.run();
         }
     }
 
-    /**
-     * A full-column control row. Transparent so it inherits the page look; its
-     * only job is to give FlexLayout a box to align its children in.
-     */
-    private static Panel row() {
-        Panel panel = new Panel(COLUMN, ROW);
-        panel.setBackgroundColor(Theme.current().getBackgroundColor());
-        return panel;
+    private App(Application app, Form form) {
+        this.app = app;
+        this.form = form;
+    }
+
+    private static Theme studioTheme() {
+        return Theme.builder(Theme.Mode.DARK)
+                .backgroundColor(GRAPHITE_BACKGROUND)
+                .foregroundColor(GRAPHITE_TEXT)
+                .accentColor(0xFF3B6FE0)
+                .controlNormalColor(GRAPHITE_SURFACE)
+                .controlHoverColor(GRAPHITE_HOVER)
+                .controlPressedColor(GRAPHITE_PRESSED)
+                .controlDisabledColor(GRAPHITE_SURFACE)
+                .controlTextColor(GRAPHITE_TEXT)
+                .controlTextDisabledColor(0xFF6F7787)
+                .borderColor(GRAPHITE_BORDER)
+                .inputBackgroundColor(GRAPHITE_INPUT)
+                .titleBarBackgroundColor(GRAPHITE_TITLE_BAR)
+                .shadowColor(0x66000000)
+                .build();
+    }
+
+    private void start() {
+        configureStatusBar();
+
+        Panel content = form.getContentPane();
+        content.setLayoutManager(Ui.columnLayout(0.0f, 0.0f));
+        content.setBackgroundColor(Theme.current().getBackgroundColor());
+
+        SplitPane split = buildSplit();
+        toolbar = buildToolbar();
+        Panel breadcrumb = buildBreadcrumb();
+
+        content.add(toolbar);
+        content.add(breadcrumb);
+        content.add(split);
+        content.add(statusBar);
+        Ui.grow(split);
+
+        buildMenus();
+        form.getTitleBar().addContent(new Badge("v1.0"));
+        form.getTitleBar().addContent(Ui.avatar("YR", 26.0f));
+    }
+
+    private void configureStatusBar() {
+        statusBar.addSegment("Ready");
+        statusBar.addSegment("18 issues · All issues");
+        statusBar.addSegment("No selection");
+        statusBar.addSegment("UTF-8");
+        statusBar.setHeight(26.0f);
+    }
+
+    private SplitPane buildSplit() {
+        sidebar = buildSidebar();
+
+        tabs = new Tabs();
+        tabs.addTab("Overview", Ui.scroll(new OverviewPanel(app, statusBar).view()));
+
+        issues = new IssuesPanel(app, statusBar);
+        tabs.addTab("Issues", Ui.scroll(issues.view()));
+
+        tabs.addTab("Settings", Ui.scroll(new SettingsPanel(app, statusBar).view()));
+
+        SplitPane split = new SplitPane(SplitPane.Orientation.HORIZONTAL, sidebar, tabs);
+        split.setRatio(0.23f);
+        split.setMinSize(220.0f);
+        Ui.grow(split);
+        return split;
+    }
+
+    private Panel buildSidebar() {
+        Panel side = Ui.column(10.0f, 12.0f);
+        side.setBackgroundColor(Theme.current().getControlNormalColor());
+
+        side.add(Ui.caption("EXPLORER"));
+
+        TreeView tree = new TreeView();
+        TreeView.Node root = tree.addRoot("Apollo workspace");
+        TreeView.Node board = root.addChild("Board");
+        board.addChild("Sprint 24");
+        board.addChild("Backlog");
+        root.addChild("Releases").addChild("2.4");
+        root.addChild("Docs");
+        root.setExpanded(true);
+        board.setExpanded(true);
+        tree.refresh();
+        tree.setSelectedNode(board);
+        tree.setHeight(150.0f);
+        tree.setOnSelect(node -> statusBar.setSegmentText(0,
+                "Explorer: " + node.getLabel()));
+        side.add(tree);
+
+        side.add(Ui.separator());
+        side.add(Ui.caption("QUICK FILTERS"));
+
+        ListBox filters = new ListBox("Assigned to me", "Reported by me",
+                "Recently updated", "All issues");
+        filters.setSelectedIndex(3);
+        filters.setOnSelect(index -> statusBar.setSegmentText(1,
+                "Filter: " + filters.getItem(index)));
+        side.add(filters);
+
+        side.add(Ui.separator());
+        side.add(Ui.caption("TEAM"));
+
+        Panel member = Ui.row(8.0f);
+        member.add(Ui.avatar("AC", 28.0f));
+        Label name = new Label("Ana Costa");
+        member.add(name);
+        member.add(Ui.spacer());
+        member.add(new Badge("3"));
+        side.add(member);
+        side.add(Ui.muted("4 members online"));
+
+        return side;
+    }
+
+    private Toolbar buildToolbar() {
+        Toolbar bar = new Toolbar();
+        bar.setHeight(52.0f);
+
+        Button newIssue = Ui.primary("New issue");
+        newIssue.setOnClick(() -> {
+            tabs.setSelectedIndex(1);
+            issues.createIssue();
+        });
+
+        Button open = new Button("Open");
+        open.setOnClick(() -> {
+            tabs.setSelectedIndex(0);
+            statusBar.setSegmentText(0, "Overview opened");
+        });
+
+        Button save = new Button("Save");
+        save.setOnClick(() -> {
+            statusBar.setSegmentText(0, "Workspace saved");
+            Ui.toast(app, "Workspace saved", Toast.Level.SUCCESS);
+        });
+
+        ToggleButton compact = new ToggleButton("Compact");
+        compact.setOnChange(on -> statusBar.setSegmentText(0,
+                "Compact mode " + (on ? "on" : "off")));
+
+        TextField search = new TextField();
+        search.setPlaceholder("Search issues, projects, people…");
+        search.setWidth(360.0f);
+        Ui.grow(search);
+        search.setOnSubmit(() -> {
+            String query = search.getText().trim();
+            statusBar.setSegmentText(0, query.isEmpty()
+                    ? "Search cleared" : "Searching for: " + query);
+            if (!query.isEmpty()) {
+                Ui.toast(app, "Searching for \"" + query + "\"", Toast.Level.INFO);
+            }
+        });
+
+        Dropdown scope = new Dropdown();
+        scope.addItems("All issues", "My issues", "Unassigned");
+        scope.setSelectedIndex(0);
+        Ui.fixed(scope, 170.0f, 30.0f);
+        scope.setOnChange(index -> statusBar.setSegmentText(1,
+                "Scope: " + scope.getSelectedItem()));
+
+        Avatar me = Ui.avatar("YR", 30.0f);
+        Badge beta = new Badge("Beta");
+
+        bar.add(newIssue);
+        bar.add(open);
+        bar.add(save);
+        bar.add(Ui.verticalSeparator(24.0f));
+        bar.add(search);
+        bar.add(scope);
+        bar.add(compact);
+        bar.add(Ui.spacer());
+        bar.add(beta);
+        bar.add(me);
+
+        Ui.tooltip(newIssue, "Create a new issue (Ctrl+N)");
+        Ui.tooltip(open, "Open the project overview");
+        Ui.tooltip(save, "Save the workspace");
+        Ui.tooltip(compact, "Toggle a denser layout");
+        Ui.tooltip(scope, "Limit the issue scope");
+        Ui.tooltip(me, "Signed in as Yasmín Ramos");
+        return bar;
+    }
+
+    private Panel buildBreadcrumb() {
+        Panel row = Ui.row(10.0f);
+        row.setHeight(40.0f);
+
+        Breadcrumb breadcrumb = new Breadcrumb();
+        breadcrumb.addSegment("Workspace");
+        breadcrumb.addSegment("Apollo");
+        breadcrumb.addSegment("Board");
+        breadcrumb.setOnNavigate(index -> {
+            String segment = breadcrumb.getSegment(index);
+            statusBar.setSegmentText(0, "Navigate: " + segment);
+            Ui.toast(app, "Navigate to " + segment, Toast.Level.INFO);
+        });
+        row.add(breadcrumb);
+        row.add(new Badge("Live"));
+        row.add(Ui.spacer());
+
+        Link docs = new Link("Documentation");
+        docs.setOnClick(() -> Ui.toast(app,
+                "Documentation opened", Toast.Level.INFO));
+        row.add(docs);
+        return row;
+    }
+
+    private void buildMenus() {
+        Menu file = form.addMenu("File");
+
+        MenuItem newIssue = file.addItem("New issue", Ui.image("new"));
+        newIssue.setAcceleratorText("Ctrl+N");
+        newIssue.setOnClick(() -> {
+            tabs.setSelectedIndex(1);
+            issues.createIssue();
+        });
+
+        MenuItem open = file.addItem("Open project…", Ui.image("open"));
+        open.setAcceleratorText("Ctrl+O");
+        open.setOnClick(() -> {
+            tabs.setSelectedIndex(0);
+            Ui.toast(app, "Open project dialog would appear", Toast.Level.INFO);
+        });
+
+        MenuItem save = file.addItem("Save workspace", Ui.image("save"));
+        save.setAcceleratorText("Ctrl+S");
+        save.setOnClick(() -> {
+            statusBar.setSegmentText(0, "Workspace saved");
+            Ui.toast(app, "Workspace saved", Toast.Level.SUCCESS);
+        });
+
+        file.addSeparator();
+        MenuItem export = file.addItem("Export");
+        Menu exportFormats = export.addSubmenu();
+        addItem(exportFormats, "PDF", "Export as PDF");
+        addItem(exportFormats, "PNG", "Export as PNG");
+        addItem(exportFormats, "Markdown", "Export as Markdown");
+
+        file.addSeparator();
+        MenuItem quit = file.addItem("Quit");
+        quit.setAcceleratorText("Ctrl+Q");
+        quit.setOnClick(form::requestClose);
+
+        Menu edit = form.addMenu("Edit");
+        addItem(edit, "Undo", "Undo the last action").setAcceleratorText("Ctrl+Z");
+        addItem(edit, "Redo", "Redo the last action").setAcceleratorText("Ctrl+Shift+Z");
+        edit.addSeparator();
+        addItem(edit, "Cut", "Cut the selection").setAcceleratorText("Ctrl+X");
+        addItem(edit, "Copy", "Copy the selection").setAcceleratorText("Ctrl+C");
+        MenuItem paste = edit.addItem("Paste");
+        paste.setAcceleratorText("Ctrl+V");
+        paste.setEnabled(false);
+        edit.addSeparator();
+        MenuItem preferences = edit.addItem("Preferences…");
+        preferences.setAcceleratorText("Ctrl+,");
+        preferences.setOnClick(() -> tabs.setSelectedIndex(2));
+
+        Menu view = form.addMenu("View");
+        MenuItem toolbarItem = view.addItem("Toolbar");
+        toolbarItem.setCheckable(true);
+        toolbarItem.setChecked(true);
+        toolbarItem.setOnClick(() -> toolbar.setVisible(toolbarItem.isChecked()));
+
+        MenuItem sidebarItem = view.addItem("Explorer sidebar");
+        sidebarItem.setCheckable(true);
+        sidebarItem.setChecked(true);
+        sidebarItem.setOnClick(() -> sidebar.setVisible(sidebarItem.isChecked()));
+
+        MenuItem statusItem = view.addItem("Status bar");
+        statusItem.setCheckable(true);
+        statusItem.setChecked(true);
+        statusItem.setOnClick(() -> statusBar.setVisible(statusItem.isChecked()));
+
+        view.addSeparator();
+        MenuItem overview = view.addItem("Overview");
+        overview.setAcceleratorText("Ctrl+1");
+        overview.setOnClick(() -> tabs.setSelectedIndex(0));
+        MenuItem issuesTab = view.addItem("Issues");
+        issuesTab.setAcceleratorText("Ctrl+2");
+        issuesTab.setOnClick(() -> tabs.setSelectedIndex(1));
+        MenuItem settingsTab = view.addItem("Settings");
+        settingsTab.setAcceleratorText("Ctrl+3");
+        settingsTab.setOnClick(() -> tabs.setSelectedIndex(2));
+
+        Menu help = form.addMenu("Help");
+        addItem(help, "Documentation", "Open the Glyph UI documentation");
+        addItem(help, "Keyboard shortcuts", "Show the keyboard shortcuts");
+        help.addSeparator();
+        MenuItem about = help.addItem("About Glyph Studio");
+        about.setOnClick(this::showAbout);
+    }
+
+    private MenuItem addItem(Menu menu, String text, String statusMessage) {
+        MenuItem item = menu.addItem(text);
+        item.setOnClick(() -> {
+            statusBar.setSegmentText(0, statusMessage);
+            Ui.toast(app, statusMessage, Toast.Level.INFO);
+        });
+        return item;
+    }
+
+    private void showAbout() {
+        Dialog dialog = new Dialog("About Glyph Studio",
+                "A realistic example built with Glyph UI: menus, a toolbar, "
+                        + "a split explorer, tabbed pages and every widget in the "
+                        + "catalogue.");
+        dialog.addAction("Close", dialog::close);
+        dialog.show();
     }
 }

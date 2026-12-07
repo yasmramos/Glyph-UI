@@ -192,7 +192,7 @@ public class Label extends Component implements Textual {
      */
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         // Priority 3 item 7: measuring per frame is expensive, so the result
@@ -230,7 +230,7 @@ public class Label extends Component implements Textual {
      */
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         // Priority 3 item 7: cached like the preferred width — see the note

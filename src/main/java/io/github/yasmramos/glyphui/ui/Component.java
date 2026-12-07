@@ -180,6 +180,28 @@ public abstract class Component implements StyleNode, Disposable {
     protected boolean sizeExplicitlySet;
 
     /**
+     * Which axis the user pinned. A width-only setter must not freeze the
+     * height (and vice versa), otherwise content-sized widgets collapse to
+     * zero on the untouched axis.
+     */
+    private boolean widthExplicit;
+    private boolean heightExplicit;
+
+    /**
+     * @return true when the user pinned the width
+     */
+    protected final boolean isWidthExplicit() {
+        return widthExplicit;
+    }
+
+    /**
+     * @return true when the user pinned the height
+     */
+    protected final boolean isHeightExplicit() {
+        return heightExplicit;
+    }
+
+    /**
      * Whether <em>this component instance</em> was constructed with explicit
      * bounds. Unlike {@link #sizeExplicitlySet} (which flips to true whenever
      * {@code setWidth}/{@code setHeight} runs), this flag is final-by-
@@ -206,6 +228,7 @@ public abstract class Component implements StyleNode, Disposable {
      */
     void applyWidthExplicit(float newWidth) {
         this.width = newWidth;
+        this.widthExplicit = true;
         this.sizeExplicitlySet = true;
         applyExplicitSize();
         invalidateLayout();
@@ -217,6 +240,7 @@ public abstract class Component implements StyleNode, Disposable {
      */
     void applyHeightExplicit(float newHeight) {
         this.height = newHeight;
+        this.heightExplicit = true;
         this.sizeExplicitlySet = true;
         applyExplicitSize();
         invalidateLayout();
@@ -473,6 +497,8 @@ public abstract class Component implements StyleNode, Disposable {
         this(0, 0, 0, 0);
         this.sizeExplicitlySet = false;
         this.ctorSizeExplicit = false;
+        this.widthExplicit = false;
+        this.heightExplicit = false;
         // The delegating constructor above sets the flags to true; a no-bounds
         // construction is by definition content-sized.
     }
@@ -481,6 +507,8 @@ public abstract class Component implements StyleNode, Disposable {
         this(0, 0, width, height);
         this.sizeExplicitlySet = false;
         this.ctorSizeExplicit = false;
+        this.widthExplicit = false;
+        this.heightExplicit = false;
     }
 
     /**
@@ -503,6 +531,8 @@ public abstract class Component implements StyleNode, Disposable {
         this.state = ComponentState.IDLE;
         this.sizeExplicitlySet = true;
         this.ctorSizeExplicit = true;
+        this.widthExplicit = true;
+        this.heightExplicit = true;
     }
 
     /**
@@ -601,7 +631,8 @@ public abstract class Component implements StyleNode, Disposable {
         // node of the propagation path (including this component). Flushing
         // before setting would drain the fresh flag on a leaf component that
         // has no parent to receive it, losing the relayout request entirely.
-        layoutDirty = true;
+        // Go through the hook so a Panel also marks its own layoutDirty field.
+        markLayoutDirtyRequested();
         invalidate();
     }
 
@@ -620,7 +651,7 @@ public abstract class Component implements StyleNode, Disposable {
         // latch and the layout request must survive the drain performed by
         // invalidate() at this node.
         styleDirty = true;
-        layoutDirty = true;
+        markLayoutDirtyRequested();
         invalidate();
     }
 
@@ -1202,24 +1233,36 @@ public abstract class Component implements StyleNode, Disposable {
         if (inlineStyle == null || inlineStyle.isEmpty()) {
             // First explicit size with no inline declarations: create the
             // inline style so programmatic sizes win over stylesheet rules,
-            // as documented above.
-            inlineStyle = io.github.yasmramos.glyphui.style.Style.builder()
-                    .length(io.github.yasmramos.glyphui.style.StyleProperty.WIDTH, width)
-                    .length(io.github.yasmramos.glyphui.style.StyleProperty.HEIGHT, height)
-                    .build();
+            // as documented above. Only the axis the user pinned is written;
+            // pinning width must leave height content-sized (and vice versa).
+            io.github.yasmramos.glyphui.style.Style.Builder b =
+                    io.github.yasmramos.glyphui.style.Style.builder();
+            if (widthExplicit) {
+                b.length(io.github.yasmramos.glyphui.style.StyleProperty.WIDTH, width);
+            }
+            if (heightExplicit) {
+                b.length(io.github.yasmramos.glyphui.style.StyleProperty.HEIGHT, height);
+            }
+            inlineStyle = b.build();
             return;
         }
         float curW = inlineStyle.getFloat(io.github.yasmramos.glyphui.style.StyleProperty.WIDTH, Float.NaN);
         float curH = inlineStyle.getFloat(io.github.yasmramos.glyphui.style.StyleProperty.HEIGHT, Float.NaN);
-        if (curW == width && curH == height) {
+        boolean widthChanged = widthExplicit && curW != width;
+        boolean heightChanged = heightExplicit && curH != height;
+        if (!widthChanged && !heightChanged) {
             // Nothing changed: skip the full Builder rebuild (and the repaint
             // storm a fresh inline-style object would trigger downstream).
             return;
         }
         io.github.yasmramos.glyphui.style.Style.Builder b = io.github.yasmramos.glyphui.style.Style.builder()
                 .putAll(inlineStyle);
-        b.length(io.github.yasmramos.glyphui.style.StyleProperty.WIDTH, width);
-        b.length(io.github.yasmramos.glyphui.style.StyleProperty.HEIGHT, height);
+        if (widthExplicit) {
+            b.length(io.github.yasmramos.glyphui.style.StyleProperty.WIDTH, width);
+        }
+        if (heightExplicit) {
+            b.length(io.github.yasmramos.glyphui.style.StyleProperty.HEIGHT, height);
+        }
         inlineStyle = b.build();
     }
 
@@ -2388,7 +2431,7 @@ public abstract class Component implements StyleNode, Disposable {
         if (s != null && s.has(StyleProperty.WIDTH)) {
             return s.getFloat(StyleProperty.WIDTH, width);
         }
-        return sizeExplicitlySet ? width : DEFAULT_WIDTH;
+        return isWidthExplicit() ? width : DEFAULT_WIDTH;
     }
 
     /**
@@ -2404,6 +2447,6 @@ public abstract class Component implements StyleNode, Disposable {
         if (s != null && s.has(StyleProperty.HEIGHT)) {
             return s.getFloat(StyleProperty.HEIGHT, height);
         }
-        return sizeExplicitlySet ? height : DEFAULT_HEIGHT;
+        return isHeightExplicit() ? height : DEFAULT_HEIGHT;
     }
 }

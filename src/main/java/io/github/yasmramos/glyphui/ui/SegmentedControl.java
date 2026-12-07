@@ -252,7 +252,7 @@ public class SegmentedControl extends Component implements Animatable {
 
     @Override
     public float getPreferredHeight() {
-        return sizeExplicitlySet ? height : DEFAULT_HEIGHT;
+        return isHeightExplicit() ? height : DEFAULT_HEIGHT;
     }
 
     @Override

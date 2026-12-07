@@ -195,7 +195,7 @@ public class Alert extends Component implements Textual {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return font().measureTextWidth(text)
@@ -204,7 +204,7 @@ public class Alert extends Component implements Textual {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         FontMetrics metrics = font().getMetrics();

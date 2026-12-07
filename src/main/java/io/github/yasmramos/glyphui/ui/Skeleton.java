@@ -179,7 +179,7 @@ public class Skeleton extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         return shape == Shape.CIRCLE ? CIRCLE_SIZE : 120.0f;
@@ -187,7 +187,7 @@ public class Skeleton extends Component {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         return switch (shape) {

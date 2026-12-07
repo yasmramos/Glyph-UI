@@ -820,7 +820,7 @@ public class TextField extends Component
      */
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         // Priority 3 item 7: cache the measurement against every input it

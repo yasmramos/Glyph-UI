@@ -227,12 +227,12 @@ public class Avatar extends Component {
 
     @Override
     public float getPreferredWidth() {
-        return sizeExplicitlySet ? width : DEFAULT_SIZE;
+        return isWidthExplicit() ? width : DEFAULT_SIZE;
     }
 
     @Override
     public float getPreferredHeight() {
-        return sizeExplicitlySet ? height : DEFAULT_SIZE;
+        return isHeightExplicit() ? height : DEFAULT_SIZE;
     }
 
     @Override

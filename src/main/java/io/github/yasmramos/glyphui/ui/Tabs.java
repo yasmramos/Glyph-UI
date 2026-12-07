@@ -317,7 +317,7 @@ public class Tabs extends Panel implements Animatable {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         return super.getPreferredHeight() + HEADER_HEIGHT;

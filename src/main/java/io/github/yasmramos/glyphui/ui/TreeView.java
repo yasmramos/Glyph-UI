@@ -496,7 +496,7 @@ public class TreeView extends Component {
 
     @Override
     public float getPreferredWidth() {
-        if (sizeExplicitlySet) {
+        if (isWidthExplicit()) {
             return width;
         }
         Font f = font();
@@ -510,7 +510,7 @@ public class TreeView extends Component {
 
     @Override
     public float getPreferredHeight() {
-        if (sizeExplicitlySet) {
+        if (isHeightExplicit()) {
             return height;
         }
         int rows = visibleNodes.isEmpty() ? DEFAULT_VISIBLE_ROWS
